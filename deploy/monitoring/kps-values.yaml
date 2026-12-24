@@ -1,0 +1,47 @@
+grafana:
+  adminPassword: admin
+  defaultDashboardsEnabled: false
+nodeExporter:
+  enabled: false
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        memory: 400Mi
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests:
+        memory: 64Mi
+kube-state-metrics:
+  rbac:
+    extraRules:
+      - apiGroups: ["postgresql.cnpg.io"]
+        resources: ["backups"]
+        verbs: ["list", "watch"]
+  customResourceState:
+    enabled: true
+    config:
+      kind: CustomResourceStateMetrics
+      spec:
+        resources:
+          - groupVersionKind:
+              group: postgresql.cnpg.io
+              version: v1
+              kind: Backup
+            metricNamePrefix: cnpg_backup
+            labelsFromPath:
+              backup: [metadata, name]
+              cluster: [spec, cluster, name]
+              phase: [status, phase]
+            metrics:
+              - name: stopped_timestamp
+                help: "Unix time when the backup stopped"
+                each:
+                  type: Gauge
+                  gauge:
+                    path: [status, stoppedAt]

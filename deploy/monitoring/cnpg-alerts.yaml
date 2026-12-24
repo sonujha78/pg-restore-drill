@@ -1,0 +1,49 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: orders-db-alerts
+  namespace: app
+spec:
+  groups:
+    - name: orders-db-backup
+      rules:
+        - alert: WalArchivingFailing
+          expr: cnpg_pg_stat_archiver_last_failed_time > cnpg_pg_stat_archiver_last_archived_time
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "WAL archiving is failing on {{ $labels.pod }}"
+            description: "Last archive failure is newer than the last success. WAL will pile up on disk and point-in-time recovery is at risk."
+        - alert: BackupFailed
+          expr: max by (cluster) (cnpg_backup_stopped_timestamp{phase="failed"}) > max by (cluster) (cnpg_backup_stopped_timestamp{phase="completed"})
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Last backup of {{ $labels.cluster }} failed"
+            description: "The most recent backup attempt failed and is newer than the last good backup."
+        - alert: BackupTooOld
+          expr: time() - max by (cluster) (cnpg_backup_stopped_timestamp{phase="completed"}) > 90000
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "No successful backup of {{ $labels.cluster }} for over 25 hours"
+            description: "Daily backup is expected. Check the ScheduledBackup and the object store."
+    - name: orders-db-health
+      rules:
+        - alert: PostgresInstanceDown
+          expr: cnpg_collector_up == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Postgres instance {{ $labels.pod }} is down"
+        - alert: ReplicationLagHigh
+          expr: cnpg_pg_replication_lag > 30
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Replica {{ $labels.pod }} is {{ $value }}s behind the primary"
