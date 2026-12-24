@@ -1,0 +1,21 @@
+# secrets and local env
+.env
+*.pem
+*.key
+kubeconfig*
+secrets/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# local data
+data/
+*.dump
+*.sql.gz
+
+# editor / OS
+.vscode/
+.idea/
+.DS_Store
