@@ -1,0 +1,11 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Backup
+metadata:
+  name: first-backup
+  namespace: app
+spec:
+  method: plugin
+  cluster:
+    name: orders-db
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io

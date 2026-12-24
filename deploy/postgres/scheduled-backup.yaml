@@ -1,0 +1,13 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: orders-db-daily
+  namespace: app
+spec:
+  schedule: "0 0 2 * * *"
+  backupOwnerReference: self
+  method: plugin
+  cluster:
+    name: orders-db
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
