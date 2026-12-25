@@ -16,4 +16,16 @@ Load: `scripts/k6/load.js`, 20 requests/s for 60 s, `POST /orders`.
 
 ## Incidents
 
-Filled in as each incident is reproduced.
+### Incident 1: primary pod killed under load
+
+Load: 20 requests/s, primary `orders-db-1` force-deleted 25 s into a 90 s run.
+
+| Metric | Value |
+| --- | --- |
+| New primary | `orders-db-2` (automatic) |
+| Write failures seen by a 4/s probe | from +2.4 s to +27.4 s after the kill (about 25 s) |
+| k6 requests failed | 334 of 1609 (20.75%) |
+| k6 latency p95 | 4.01 s (baseline 9.66 ms) |
+| Confirmed writes lost | 0 (112 confirmed probe writes; DB had 1 extra row from a request that timed out on the client but committed) |
+
+Target was failover within 60 s: met.
