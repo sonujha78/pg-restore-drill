@@ -43,3 +43,19 @@ Object store stopped at 04:35:55 UTC, started again at 04:43:42 UTC.
 | After recovery | 0 files waiting, no gap in the WAL chain in the bucket |
 
 Lesson: the failure is invisible to users, so detection depends entirely on the alert.
+
+### Incident 3: `DELETE FROM orders;` without WHERE
+
+| Metric | Value |
+| --- | --- |
+| Rows before the disaster | 2601 |
+| Rows visible after (primary and replicas) | 2 (replication copied the delete) |
+| Recovery target | 04:52:35 UTC, 6 s before the delete |
+| Time for the recovery cluster to become Ready | 49 s (tiny dataset, so not a capacity figure) |
+| Rows in the recovered cluster | 2601, exactly the same |
+| After copying back | 2603 (2601 restored + 2 orders written after the delete), none lost |
+| First write after repair | id 2664, above the sequence value, no collision |
+
+Notes: high availability did not help, only backup plus WAL did. The repair
+copied data back instead of swapping clusters, so writes made after the delete
+were kept.
