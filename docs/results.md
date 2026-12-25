@@ -29,3 +29,17 @@ Load: 20 requests/s, primary `orders-db-1` force-deleted 25 s into a 90 s run.
 | Confirmed writes lost | 0 (112 confirmed probe writes; DB had 1 extra row from a request that timed out on the client but committed) |
 
 Target was failover within 60 s: met.
+
+### Incident 2: WAL archiving fails (object store down)
+
+Object store stopped at 04:35:55 UTC, started again at 04:43:42 UTC.
+
+| Metric | Value |
+| --- | --- |
+| User impact | None, writes kept succeeding |
+| `failed_count` after about 45 s | 4 (3 WAL files waiting) |
+| `WalArchivingFailing` firing | 04:42:33 UTC, about 6 min 38 s after the break (target 10 min) |
+| Catch-up after restart | Alert resolved at 04:45:08 UTC (about 1.5 min; Postgres retries with backoff) |
+| After recovery | 0 files waiting, no gap in the WAL chain in the bucket |
+
+Lesson: the failure is invisible to users, so detection depends entirely on the alert.
