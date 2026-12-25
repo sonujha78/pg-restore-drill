@@ -78,3 +78,14 @@ Findings:
 - The daily 02:00 UTC backup never ran overnight (the laptop was probably asleep, not verified), so recovery had to replay about a day of WAL. It still worked.
 - After recovery, the new cluster had no base backup of its own until one was taken by hand. `rebuild.sh` now does it.
 - Monitoring and alerts are not rebuilt by `rebuild.sh` yet.
+
+### Incident 5: backups exist but cannot be restored
+
+| Step | Result |
+| --- | --- |
+| `verify-restore.sh` on healthy backups | PASS in 49 s, 2605 rows restored, 2605 in production |
+| Base backups moved away from the bucket path | Kubernetes `Backup` objects still showed `completed`, so the backup alerts stayed quiet |
+| `verify-restore.sh` after the sabotage | FAIL, exit code 1 (`backupCatalog: []`, `no target backup found`) |
+| Backups moved back | PASS again, 49 s |
+
+Lesson: a completed backup job is not proof of a working restore. Only an actual restore is.
