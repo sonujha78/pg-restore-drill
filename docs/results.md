@@ -59,3 +59,22 @@ Lesson: the failure is invisible to users, so detection depends entirely on the 
 Notes: high availability did not help, only backup plus WAL did. The repair
 copied data back instead of swapping clusters, so writes made after the delete
 were kept.
+
+### Incident 4: the whole Kubernetes cluster is deleted
+
+Only the repo and the object store survive.
+
+| Metric | Value |
+| --- | --- |
+| Rows at the moment of disaster | 2609 |
+| Rows after recovery | 2604 |
+| Rows lost | 5 (the last 5 orders, not yet archived) |
+| Time from nothing to a healthy 3-instance database plus 2 app pods | 492 s (about 8 min 12 s, fully scripted) |
+| Recovery source | one base backup (from the day before) plus the WAL chain, across 2 timelines |
+| After recovery | new timeline 3, archiving to a new serverName, then a fresh base backup |
+
+Findings:
+- RPO is not zero. Backup plus WAL archiving loses what was not yet archived.
+- The daily 02:00 UTC backup never ran overnight (the laptop was probably asleep, not verified), so recovery had to replay about a day of WAL. It still worked.
+- After recovery, the new cluster had no base backup of its own until one was taken by hand. `rebuild.sh` now does it.
+- Monitoring and alerts are not rebuilt by `rebuild.sh` yet.
